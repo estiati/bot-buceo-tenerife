@@ -21,13 +21,19 @@
 </head>
 <body>
   <header style="padding:14px 16px;">
-    <h1 style="font-size:1.25rem;margin:0;">🤿 Mapa y Direcciones · Tenerife</h1>
+    <h1 style="font-size:1.25rem;margin:0;">🤿 Mapa y Direcciones · Canarias</h1>
   </header>
 
   <main style="padding:0 12px 24px;max-width:720px;margin:0 auto;">
-    <section class="selection-section" style="margin-bottom:12px;">
-      <label for="dive-spot" style="font-size:13px;">Punto de buceo:</label>
-      <select id="dive-spot" class="custom-select"></select>
+    <section class="selection-section" style="margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div>
+        <label for="island-select" style="font-size:12px;display:block;margin-bottom:4px;">Isla:</label>
+        <select id="island-select" class="custom-select"></select>
+      </div>
+      <div>
+        <label for="dive-spot" style="font-size:12px;display:block;margin-bottom:4px;">Punto de buceo:</label>
+        <select id="dive-spot" class="custom-select"></select>
+      </div>
     </section>
 
     <div id="loading" class="loading hidden">
@@ -79,6 +85,6 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="app.js?v=20261216pro"></script>
+  <script src="app.js?v=20261216canarias"></script>
 </body>
 </html>
