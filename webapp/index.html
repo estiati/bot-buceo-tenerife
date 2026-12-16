@@ -1,205 +1,84 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tenerife Dive Meteo</title>
-    <meta name="description" content="Predicción meteorológica y marítima para puntos de buceo en Tenerife.">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <link rel="stylesheet" href="index.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mapa y Direcciones — Meteo Buceo Tenerife</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <link rel="stylesheet" href="index.css">
+  <style>
+    .map-card-main { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .map-container-lg { height: 340px; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+    .compact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .compact-card { background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 10px 12px; }
+    .compact-label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 2px; }
+    .compact-val { font-size: 16px; font-weight: 700; color: #f8fafc; }
+    .compact-sub { font-size: 12px; color: #38bdf8; display: block; margin-top: 2px; }
+    .arrow-legend { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px; font-size: 12.5px; color: #cbd5e1; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  </style>
 </head>
 <body>
-    <header>
-        <div class="logo-container">
-            <svg class="dive-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12s4.477 10 10 10 10-4.477 10-10z"></path>
-                <path d="M12 8v4l3 3"></path>
-            </svg>
-            <h1>Tenerife Dive Meteo</h1>
+  <header style="padding:14px 16px;">
+    <h1 style="font-size:1.25rem;margin:0;">🤿 Mapa y Direcciones · Tenerife</h1>
+  </header>
+
+  <main style="padding:0 12px 24px;max-width:720px;margin:0 auto;">
+    <section class="selection-section" style="margin-bottom:12px;">
+      <label for="dive-spot" style="font-size:13px;">Punto de buceo:</label>
+      <select id="dive-spot" class="custom-select"></select>
+    </section>
+
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p>Cargando mapa y direcciones...</p>
+    </div>
+
+    <section id="results-section" class="hidden">
+      <div class="map-card-main">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 id="selected-spot-name" style="margin:0;font-size:1.1rem;">Punto</h2>
+          <span id="spot-vertiente" style="font-size:12px;color:#38bdf8;font-weight:600;"></span>
         </div>
-        <p>Condiciones en tiempo real y previsión para los mejores puntos de inmersión</p>
-    </header>
-
-    <main>
-        <section class="selection-section">
-            <label for="dive-spot">Selecciona un punto de buceo:</label>
-            <select id="dive-spot" class="custom-select">
-                <option value="" disabled selected>Elige un punto...</option>
-                <!-- Opciones cargadas vía JS -->
-            </select>
-        </section>
-
-        <section id="results-section" class="results-section hidden">
-            <h2 id="selected-spot-name">Punto seleccionado</h2>
-            
-            <div class="dashboard-top">
-                <div class="forecast-container">
-                    <!-- Tarjeta Hoy -->
-                <div class="forecast-card today">
-                    <h3>Hoy <span class="badge">Actual</span></h3>
-                    <div class="metrics">
-                        <div class="metric">
-                            <span class="icon">🌊</span>
-                            <div class="metric-info">
-                                <span class="label">Oleaje</span>
-                                <span class="value" id="today-wave-height">-- m</span>
-                                <span class="detail" id="today-wave-dir">Dir: --</span>
-                                <span class="detail" id="today-wave-period">Periodo: -- s</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">🌡️</span>
-                            <div class="metric-info">
-                                <span class="label">Temp. Exterior</span>
-                                <span class="value" id="today-temp">-- °C</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">💧</span>
-                            <div class="metric-info">
-                                <span class="label">Temp. Agua</span>
-                                <span class="value" id="today-water-temp">-- °C</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">🌬️</span>
-                            <div class="metric-info">
-                                <span class="label">Viento</span>
-                                <span class="value" id="today-wind-speed">-- km/h</span>
-                                <span class="detail" id="today-wind-dir">Dir: --</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">🌀</span>
-                            <div class="metric-info">
-                                <span class="label">Corriente Fondo</span>
-                                <span class="value" id="today-current-speed">-- km/h</span>
-                                <span class="detail" id="today-current-dir">Dir: --</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">☀️</span>
-                            <div class="metric-info">
-                                <span class="label">Visibilidad / Sol</span>
-                                <span class="value" id="today-uv">UV: --</span>
-                                <span class="detail" id="today-clouds">Nubes: --%</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">↕️</span>
-                            <div class="metric-info">
-                                <span class="label">Mareas (Horas aprox.)</span>
-                                <span class="value" id="today-tide-high">Pleamar: --</span>
-                                <span class="detail" id="today-tide-low">Bajamar: --</span>
-                                <span class="detail" id="today-tide-coef">Coeficiente: --</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tarjeta Mañana -->
-                <div class="forecast-card tomorrow">
-                    <h3>Mañana <span class="badge future">Previsión</span></h3>
-                    <div class="metrics">
-                        <div class="metric">
-                            <span class="icon">🌊</span>
-                            <div class="metric-info">
-                                <span class="label">Oleaje Promedio</span>
-                                <span class="value" id="tomorrow-wave-height">-- m</span>
-                                <span class="detail" id="tomorrow-wave-dir">Dir: --</span>
-                                <span class="detail" id="tomorrow-wave-period">Periodo: -- s</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">🌡️</span>
-                            <div class="metric-info">
-                                <span class="label">Temp. Máxima</span>
-                                <span class="value" id="tomorrow-temp">-- °C</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">💧</span>
-                            <div class="metric-info">
-                                <span class="label">Temp. Agua</span>
-                                <span class="value" id="tomorrow-water-temp">-- °C</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">🌬️</span>
-                            <div class="metric-info">
-                                <span class="label">Viento Promedio</span>
-                                <span class="value" id="tomorrow-wind-speed">-- km/h</span>
-                                <span class="detail" id="tomorrow-wind-dir">Dir: --</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">🌀</span>
-                            <div class="metric-info">
-                                <span class="label">Corriente Fondo</span>
-                                <span class="value" id="tomorrow-current-speed">-- km/h</span>
-                                <span class="detail" id="tomorrow-current-dir">Dir: --</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">☀️</span>
-                            <div class="metric-info">
-                                <span class="label">Visibilidad / Sol</span>
-                                <span class="value" id="tomorrow-uv">UV: --</span>
-                                <span class="detail" id="tomorrow-clouds">Nubes: --%</span>
-                            </div>
-                        </div>
-                        <div class="metric">
-                            <span class="icon">↕️</span>
-                            <div class="metric-info">
-                                <span class="label">Mareas (Horas aprox.)</span>
-                                <span class="value" id="tomorrow-tide-high">Pleamar: --</span>
-                                <span class="detail" id="tomorrow-tide-low">Bajamar: --</span>
-                                <span class="detail" id="tomorrow-tide-coef">Coeficiente: --</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="map-card">
-                <h3>📍 Mapa y Direcciones (Hoy)</h3>
-                <div id="map" class="map-container"></div>
-                <div class="map-legend">
-                    <span class="legend-item"><span class="legend-color wind-color"></span> Viento</span>
-                    <span class="legend-item"><span class="legend-color wave-color"></span> Oleaje</span>
-                    <span class="legend-item"><span class="legend-color current-color"></span> Corriente</span>
-                </div>
-            </div>
+        <div id="map" class="map-container-lg"></div>
+        <div class="arrow-legend">
+          <span><span class="dot" style="background:#38bdf8;"></span>Oleaje (hacia donde empuja)</span>
+          <span><span class="dot" style="background:#f8fafc;"></span>Viento (hacia donde sopla)</span>
+          <span><span class="dot" style="background:#10b981;"></span>Corriente (deriva)</span>
         </div>
+      </div>
 
-        <div class="advice-card">
-            <h3>💡 Recomendaciones de Buceo (Hoy)</h3>
-            <ul id="dive-advice-list">
-                <!-- Se rellena con JS -->
-            </ul>
+      <div class="compact-grid">
+        <div class="compact-card">
+          <span class="compact-label">🌊 Oleaje</span>
+          <span class="compact-val" id="today-wave-height">-- m</span>
+          <span class="compact-sub" id="today-wave-meta">--</span>
         </div>
-
-            <div class="chart-card">
-                <h3>🌊 Evolución de Mareas (48h)</h3>
-                <div class="chart-wrapper">
-                    <canvas id="tideChart"></canvas>
-                </div>
-            </div>
-            
-            <div class="info-note">
-                <p>Datos proporcionados por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Las condiciones del mar pueden cambiar rápidamente, bucea siempre con precaución y consulta a los centros locales.</p>
-            </div>
-        </section>
-        
-        <div id="loading" class="loading hidden">
-            <div class="spinner"></div>
-            <p>Obteniendo datos...</p>
+        <div class="compact-card">
+          <span class="compact-label">💨 Viento</span>
+          <span class="compact-val" id="today-wind-speed">-- km/h</span>
+          <span class="compact-sub" id="today-wind-dir">--</span>
         </div>
-    </main>
+        <div class="compact-card">
+          <span class="compact-label">🧭 Corriente</span>
+          <span class="compact-val" id="today-current-speed">-- kn</span>
+          <span class="compact-sub" id="today-current-dir">--</span>
+        </div>
+        <div class="compact-card">
+          <span class="compact-label">🌡️ Agua / Aire</span>
+          <span class="compact-val" id="today-water-temp">-- °C</span>
+          <span class="compact-sub" id="today-temp">Aire: -- °C</span>
+        </div>
+        <div class="compact-card" style="grid-column:1 / -1;">
+          <span class="compact-label">🌓 Marea</span>
+          <span class="compact-val" id="today-tide-summary" style="font-size:14px;">--</span>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="app.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="app.js?v=20261216pro"></script>
 </body>
 </html>
